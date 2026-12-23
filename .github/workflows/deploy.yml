@@ -33,7 +33,7 @@ jobs:
 
       - name: Build game
         working-directory: the-last-key-game/the-last-key-game
-        run: npm run build
+        run: node ./node_modules/vite/bin/vite.js build
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
