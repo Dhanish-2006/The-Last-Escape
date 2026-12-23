@@ -53,7 +53,7 @@ export class World {
 
   async load(onProgress) {
     const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync('/models/house.glb', (e) => {
+    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/House.glb`, (e) => {
       if (onProgress) onProgress(e.total ? Math.min(1, e.loaded / e.total) : Math.min(0.95, e.loaded / 66142140));
     });
     const model = gltf.scene;
