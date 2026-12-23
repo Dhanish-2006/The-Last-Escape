@@ -34,6 +34,8 @@ jobs:
       - name: Build game
         working-directory: the-last-key-game/the-last-key-game
         run: node ./node_modules/vite/bin/vite.js build
+      - name: Check model files
+        run: ls -lah the-last-key-game/the-last-key-game/dist/models
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
