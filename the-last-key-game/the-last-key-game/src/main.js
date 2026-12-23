@@ -102,10 +102,10 @@ async function boot() {
   updateLoad(0.03, 'Waking the old house…');
   try {
     const [faceTex, hairTex, bodyTex, eyesTex] = await Promise.all([
-      texLoader.loadAsync('/textures/granny_face_mask.png'),
-      texLoader.loadAsync('/textures/granny_hair.png'),
-      texLoader.loadAsync('/textures/granny_body.png'),
-      texLoader.loadAsync('/textures/granny_eyes.png'),
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_face_mask.png`),
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_hair.png`),
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_body.png`),
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_eyes.png`),
     ]);
     faceTex.colorSpace = THREE.SRGBColorSpace; bodyTex.colorSpace = THREE.SRGBColorSpace; eyesTex.colorSpace = THREE.SRGBColorSpace;
     updateLoad(0.08, 'Opening the front door…');
