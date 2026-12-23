@@ -28,15 +28,17 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
+        working-directory: the-last-key-game/the-last-key-game
         run: npm install
 
       - name: Build game
+        working-directory: the-last-key-game/the-last-key-game
         run: npm run build
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: the-last-key-game/the-last-key-game/dist
 
   deploy:
     environment:
