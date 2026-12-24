@@ -305,3 +305,304 @@ kbd {
   .level-blurb { margin-bottom: 10px; font-size: 14px; }
   .title { margin-top: 8px; }
 }
+
+/* ==========================================
+   MOBILE CONTROLS
+========================================== */
+
+.mobile-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  touch-action: none;
+  font-family: var(--type);
+}
+
+.joystick-zone {
+  position: absolute;
+  left: 24px;
+  bottom: 35px;
+  width: 145px;
+  height: 165px;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.joystick-base {
+  width: 112px;
+  height: 112px;
+  border: 2px solid rgba(236, 228, 210, 0.48);
+  border-radius: 50%;
+  background: rgba(5, 6, 9, 0.42);
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(255,255,255,0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-stick {
+  width: 47px;
+  height: 47px;
+  border: 2px solid rgba(225, 166, 74, 0.8);
+  border-radius: 50%;
+  background: rgba(120, 20, 20, 0.75);
+  box-shadow: 0 0 15px rgba(180, 30, 30, 0.35);
+  transform: translate(0, 0);
+}
+
+.touch-label {
+  position: absolute;
+  bottom: 0;
+  color: rgba(236, 228, 210, 0.65);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.look-zone {
+  position: absolute;
+  left: 42%;
+  right: 0;
+  top: 18%;
+  bottom: 25%;
+  pointer-events: auto;
+  touch-action: none;
+  background: transparent;
+}
+
+.mobile-actions {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 11px;
+  width: 190px;
+  pointer-events: none;
+}
+
+.mobile-btn {
+  pointer-events: auto;
+  width: 72px;
+  height: 62px;
+  border: 1px solid rgba(236, 228, 210, 0.4);
+  border-radius: 14px;
+  color: #f4ecda;
+  background: rgba(8, 9, 12, 0.78);
+  box-shadow: 0 5px 18px rgba(0,0,0,0.5);
+  font-family: var(--type);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.mobile-btn:active,
+.mobile-btn.active {
+  border-color: var(--ember);
+  background: rgba(120, 20, 20, 0.9);
+  transform: scale(0.95);
+}
+
+.interact-btn {
+  width: 154px;
+  height: 57px;
+  background: rgba(110, 22, 22, 0.88);
+  border-color: rgba(224, 67, 60, 0.8);
+}
+
+.pause-mobile-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+
+/* ==========================================
+   SETTINGS
+========================================== */
+
+.settings-content {
+  text-align: left;
+  margin-top: 20px;
+}
+
+.settings-content h3 {
+  color: var(--ember);
+  font-family: var(--type);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin: 20px 0 12px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--bone);
+}
+
+.setting-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blood-bright);
+}
+
+.setting-row input[type="range"] {
+  width: 110px;
+  accent-color: var(--ember);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 20px 0;
+}
+
+.settings-status {
+  text-align: center;
+  font-family: var(--type);
+  font-size: 10px;
+  color: var(--green);
+  min-height: 15px;
+  margin-top: 12px;
+}
+
+/* ==========================================
+   HUD EDIT MODE
+========================================== */
+
+#mobile-controls.hud-edit-mode {
+  outline: 1px dashed rgba(225, 166, 74, 0.5);
+}
+
+#mobile-controls.hud-edit-mode .joystick-zone,
+#mobile-controls.hud-edit-mode .mobile-btn {
+  border-color: var(--ember);
+  cursor: move;
+  touch-action: none;
+}
+
+#mobile-controls.hud-edit-mode .look-zone {
+  background: rgba(225, 166, 74, 0.07);
+  outline: 1px dashed rgba(225, 166, 74, 0.45);
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (pointer: coarse), (max-width: 720px) {
+  #game {
+    touch-action: none;
+  }
+
+  .mobile-controls:not(.hidden) {
+    display: block;
+  }
+
+  .hud-top {
+    padding: 12px;
+  }
+
+  .hud-meta {
+    gap: 8px;
+  }
+
+  .hud-bottom {
+    padding-bottom: 12px;
+  }
+
+  .stamina-wrap {
+    width: 110px;
+  }
+
+  .prompt {
+    top: 48%;
+    font-size: 15px;
+  }
+
+  .subtitle {
+    bottom: 175px;
+    max-width: 85vw;
+    font-size: 17px;
+  }
+
+  .mobile-actions {
+    right: 10px;
+    bottom: 12px;
+    gap: 8px;
+  }
+
+  .joystick-zone {
+    left: 8px;
+    bottom: 12px;
+  }
+
+  .look-zone {
+    left: 40%;
+    top: 15%;
+    right: 0;
+    bottom: 28%;
+  }
+
+  .modal-card {
+    max-height: 88vh;
+    padding: 25px 18px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .joystick-zone {
+    bottom: 5px;
+    left: 12px;
+    width: 125px;
+    height: 130px;
+  }
+
+  .joystick-base {
+    width: 90px;
+    height: 90px;
+  }
+
+  .joystick-stick {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mobile-actions {
+    bottom: 8px;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .mobile-btn {
+    width: 60px;
+    height: 48px;
+    font-size: 9px;
+  }
+
+  .interact-btn {
+    width: 125px;
+    height: 45px;
+  }
+
+  .pause-mobile-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
+
