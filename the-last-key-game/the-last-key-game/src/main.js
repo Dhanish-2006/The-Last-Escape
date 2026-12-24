@@ -90,8 +90,9 @@ let wallTime = 0;
 let aiFrozen = false;
 
 // ------------------------------- Mobile / touch -----------------------------
-const isTouchDevice = window.matchMedia('(pointer: coarse)').matches
-  || (navigator.maxTouchPoints > 0 && window.matchMedia('(hover: none)').matches);
+const isTouchDevice = () =>
+  window.matchMedia('(pointer: coarse)').matches ||
+  navigator.maxTouchPoints > 0;
 
 const TOUCH_SENS_BASE = 0.0026;  // look speed when sensitivity is 6
 const JOY_RADIUS = 44;           // how far the stick knob can move (px)
