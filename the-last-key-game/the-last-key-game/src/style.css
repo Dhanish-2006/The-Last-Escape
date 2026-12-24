@@ -634,3 +634,9 @@ kbd {
 #mobile-controls #look-hint::before {
   font-size: 16px;
 }
+@media (pointer: coarse) {
+  .controls-hint,
+  .prompt kbd { display: none; }
+
+  .hud-bottom { justify-content: center; }
+}
