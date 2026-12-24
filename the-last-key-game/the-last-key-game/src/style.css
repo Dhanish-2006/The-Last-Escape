@@ -625,3 +625,12 @@ kbd {
 /* Buttons moved by a saved HUD layout sit directly inside #mobile-controls */
 #mobile-controls > .mobile-btn { position: absolute; }
 #mobile-controls > .mobile-btn:not(.pause-mobile-btn) { width: max-content; }
+#mobile-controls #look-hint {
+  width: max-content;
+  padding: 4px 8px;
+  font-size: 9px;
+  border-radius: 10px;
+}
+#mobile-controls #look-hint::before {
+  font-size: 16px;
+}
