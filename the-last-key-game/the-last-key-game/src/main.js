@@ -16,6 +16,13 @@ const promptEl = $('prompt'), promptText = $('prompt-text'), subtitleEl = $('sub
 const crosshair = $('crosshair'), pauseHint = $('pause-hint');
 const startBtn = $('start-btn'), startLabel = $('start-label'), loadText = $('load-text'), loadFill = $('load-fill'), loadLine = document.querySelector('.load-line');
 
+// Mobile controls + settings screen
+const mobileControls = $('mobile-controls');
+const joystickZone = $('joystick-zone'), joystickBase = $('joystick-base'), joystickStick = $('joystick-stick');
+const lookZone = $('look-zone');
+const mobileRunBtn = $('mobile-run'), mobileCrouchBtn = $('mobile-crouch'), mobileInteractBtn = $('mobile-interact'), mobilePauseBtn = $('mobile-pause');
+const settingsEl = $('settings');
+
 // ------------------------------- Renderer -----------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -82,6 +89,253 @@ let lastTime = performance.now();
 let wallTime = 0;
 let aiFrozen = false;
 
+// ------------------------------- Mobile / touch -----------------------------
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches
+  || (navigator.maxTouchPoints > 0 && window.matchMedia('(hover: none)').matches);
+
+const TOUCH_SENS_BASE = 0.0026;  // look speed when sensitivity is 6
+const JOY_RADIUS = 44;           // how far the stick knob can move (px)
+const PREF_KEY = 'granny.gc.prefs.v1';
+const HUD_KEY = 'granny.gc.hudLayout.v1';
+
+const mobile = {
+  enabled: true,     // "Enable Mobile HUD"
+  sens: 6,           // touch sensitivity 1..15
+  moveX: 0, moveY: 0, // joystick vector, -1..1
+  sprint: false,     // RUN held
+  crouch: false,     // CROUCH toggled
+  joyId: null,
+  lookId: null, lookX: 0, lookY: 0,
+};
+
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    if (typeof p.mobileHud === 'boolean') mobile.enabled = p.mobileHud;
+    if (typeof p.sens === 'number') mobile.sens = clamp(p.sens, 1, 15);
+  } catch (e) { /* ignore bad storage */ }
+}
+function savePrefs() {
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ mobileHud: mobile.enabled, sens: mobile.sens })); } catch (e) {}
+}
+
+// HUD layout: the editor in the settings screen sends positions in percent of the screen.
+const HUD_TARGETS = {
+  pause: 'mobile-pause',
+  run: 'mobile-run',
+  look: 'look-hint',
+  crouch: 'mobile-crouch',
+  interact: 'mobile-interact',
+  joystick: 'joystick-zone',
+};
+let hudDetached = false;
+
+function detachHudForLayout() {
+  if (hudDetached || !mobileControls) return;
+  hudDetached = true;
+  // Move the controls into the full-screen layer so the saved % numbers match the screen.
+  for (const name in HUD_TARGETS) {
+    const el = document.getElementById(HUD_TARGETS[name]);
+    if (el && el.parentElement !== mobileControls) mobileControls.appendChild(el);
+  }
+}
+
+function applyHudLayout(layout) {
+  if (!layout || !mobileControls) return;
+  detachHudForLayout();
+  for (const name in HUD_TARGETS) {
+    const p = layout[name];
+    const el = document.getElementById(HUD_TARGETS[name]);
+    if (!p || !el || typeof p.x !== 'number' || typeof p.y !== 'number') continue;
+    el.style.left = `${p.x}%`;
+    el.style.top = `${p.y}%`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'translate(-50%, -50%)';
+  }
+}
+
+function loadHudLayout() {
+  try {
+    const raw = localStorage.getItem(HUD_KEY);
+    if (raw) applyHudLayout(JSON.parse(raw));
+  } catch (e) { /* ignore bad storage */ }
+}
+
+window.addEventListener('granny:hud-layout', (e) => applyHudLayout(e && e.detail));
+
+function releaseMobileInput() {
+  mobile.moveX = 0; mobile.moveY = 0;
+  mobile.sprint = false; mobile.crouch = false;
+  mobile.joyId = null; mobile.lookId = null;
+  if (joystickStick) joystickStick.style.transform = 'translate(0px, 0px)';
+  if (mobileRunBtn) mobileRunBtn.classList.remove('active');
+  if (mobileCrouchBtn) mobileCrouchBtn.classList.remove('active');
+  if (mobileInteractBtn) mobileInteractBtn.classList.remove('active');
+}
+
+let mobileHudShown = false;
+function updateMobileHudVisibility() {
+  if (!mobileControls) return;
+  const show = isTouchDevice && mobile.enabled && state === 'playing';
+  if (show === mobileHudShown) return;
+  mobileHudShown = show;
+  mobileControls.classList.toggle('hidden', !show);
+  if (!show) releaseMobileInput();
+}
+
+function setupMobileControls() {
+  loadPrefs();
+  loadHudLayout();
+  if (!mobileControls) return;
+
+  // ----- Settings: Enable Mobile HUD -----
+  const hudToggle = $('mobile-hud-toggle');
+  if (hudToggle) {
+    hudToggle.checked = mobile.enabled;
+    hudToggle.addEventListener('change', () => { mobile.enabled = hudToggle.checked; savePrefs(); });
+  }
+
+  // ----- Settings: Touch sensitivity -----
+  const sensInput = $('touch-sensitivity');
+  const sensVal = $('sensitivity-value');
+  if (sensInput) {
+    sensInput.value = String(mobile.sens);
+    if (sensVal) sensVal.textContent = String(mobile.sens);
+    sensInput.addEventListener('input', () => {
+      mobile.sens = clamp(Number(sensInput.value) || 6, 1, 15);
+      if (sensVal) sensVal.textContent = String(mobile.sens);
+      savePrefs();
+    });
+  }
+
+  // ----- Joystick: drag to move -----
+  if (joystickZone && joystickBase) {
+    const setStick = (clientX, clientY) => {
+      const r = joystickBase.getBoundingClientRect();
+      let dx = clientX - (r.left + r.width / 2);
+      let dy = clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > JOY_RADIUS) { dx = dx / d * JOY_RADIUS; dy = dy / d * JOY_RADIUS; }
+      if (joystickStick) joystickStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      mobile.moveX = dx / JOY_RADIUS;
+      mobile.moveY = dy / JOY_RADIUS;
+    };
+    joystickZone.addEventListener('pointerdown', (e) => {
+      if (state !== 'playing' || !mobile.enabled) return;
+      e.preventDefault();
+      try { joystickZone.setPointerCapture(e.pointerId); } catch (err) {}
+      mobile.joyId = e.pointerId;
+      setStick(e.clientX, e.clientY);
+    });
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== mobile.joyId) return;
+      e.preventDefault();
+      setStick(e.clientX, e.clientY);
+    });
+    const endJoy = (e) => {
+      if (e.pointerId !== mobile.joyId) return;
+      mobile.joyId = null;
+      mobile.moveX = 0; mobile.moveY = 0;
+      if (joystickStick) joystickStick.style.transform = 'translate(0px, 0px)';
+    };
+    joystickZone.addEventListener('pointerup', endJoy);
+    joystickZone.addEventListener('pointercancel', endJoy);
+  }
+
+  // ----- Look: drag on the right side of the screen -----
+  if (lookZone) {
+    lookZone.addEventListener('pointerdown', (e) => {
+      if (state !== 'playing' || !mobile.enabled) return;
+      e.preventDefault();
+      try { lookZone.setPointerCapture(e.pointerId); } catch (err) {}
+      mobile.lookId = e.pointerId;
+      mobile.lookX = e.clientX; mobile.lookY = e.clientY;
+    });
+    lookZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== mobile.lookId || state !== 'playing') return;
+      e.preventDefault();
+      const dx = e.clientX - mobile.lookX, dy = e.clientY - mobile.lookY;
+      mobile.lookX = e.clientX; mobile.lookY = e.clientY;
+      const sens = TOUCH_SENS_BASE * (mobile.sens / 6);
+      player.yaw -= dx * sens;
+      player.pitch = clamp(player.pitch - dy * sens, -1.38, 1.38);
+    });
+    const endLook = (e) => { if (e.pointerId === mobile.lookId) mobile.lookId = null; };
+    lookZone.addEventListener('pointerup', endLook);
+    lookZone.addEventListener('pointercancel', endLook);
+  }
+
+  // ----- RUN: hold to sprint -----
+  if (mobileRunBtn) {
+    mobileRunBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { mobileRunBtn.setPointerCapture(e.pointerId); } catch (err) {}
+      mobile.sprint = true;
+      mobileRunBtn.classList.add('active');
+    });
+    const stopRun = () => { mobile.sprint = false; mobileRunBtn.classList.remove('active'); };
+    mobileRunBtn.addEventListener('pointerup', stopRun);
+    mobileRunBtn.addEventListener('pointercancel', stopRun);
+    mobileRunBtn.addEventListener('lostpointercapture', stopRun);
+  }
+
+  // ----- CROUCH: tap to switch on / off -----
+  if (mobileCrouchBtn) {
+    mobileCrouchBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      mobile.crouch = !mobile.crouch;
+      mobileCrouchBtn.classList.toggle('active', mobile.crouch);
+      audio.click();
+    });
+  }
+
+  // ----- TAKE / USE: tap to interact -----
+  if (mobileInteractBtn) {
+    mobileInteractBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      mobileInteractBtn.classList.add('active');
+      interact();
+    });
+    const stopUse = () => mobileInteractBtn.classList.remove('active');
+    mobileInteractBtn.addEventListener('pointerup', stopUse);
+    mobileInteractBtn.addEventListener('pointercancel', stopUse);
+  }
+
+  // ----- Pause -----
+  if (mobilePauseBtn) {
+    mobilePauseBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state === 'playing') pauseGame();
+    });
+  }
+
+  // ----- Settings screen open / close -----
+  const settingsBtn = $('settings-btn');
+  if (settingsBtn) settingsBtn.addEventListener('click', () => { audio.init(); openSettings(); });
+  const pauseSettingsBtn = $('pause-settings-btn');
+  if (pauseSettingsBtn) pauseSettingsBtn.addEventListener('click', () => openSettings());
+  const settingsClose = $('settings-close');
+  if (settingsClose) settingsClose.addEventListener('click', closeSettings);
+  const settingsDone = $('settings-done-btn');
+  if (settingsDone) settingsDone.addEventListener('click', closeSettings);
+  if (settingsEl) settingsEl.addEventListener('click', (e) => { if (e.target === settingsEl) closeSettings(); });
+}
+
+function openSettings() {
+  if (!settingsEl) return;
+  if (state === 'paused') pauseEl.classList.add('hidden');
+  settingsEl.classList.remove('hidden', 'closing');
+  audio.click();
+}
+
+function closeSettings() {
+  if (!settingsEl) return;
+  settingsEl.classList.add('hidden');
+  if (state === 'paused') pauseEl.classList.remove('hidden');
+  audio.click();
+}
+
 // ------------------------------- Levels --------------------------------------
 let levelIndex = 0;
 const level = () => LEVELS[levelIndex];
@@ -105,9 +359,7 @@ async function boot() {
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_face_mask.png`),
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_hair.png`),
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_body.png`),
-     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_eyes.png`),
-    ]);
-    faceTex.colorSpace = THREE.SRGBColorSpace; bodyTex.colorSpace = THREE.SRGBColorSpace; eyesTex.colorSpace = THREE.SRGBColorSpace;
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}Tex.colorSpace = THREE.SRGBColorSpace; eyesTex.colorSpace = THREE.SRGBColorSpace;
     updateLoad(0.08, 'Opening the front door…');
     await world.load((p) => updateLoad(0.08 + p * 0.82, p < 0.45 ? 'Dusting off the rooms…' : p < 0.86 ? 'Hanging the wallpaper…' : 'Waking Granny…'));
     updateLoad(0.94, 'Waking Granny…');
@@ -186,6 +438,7 @@ function resetRound(withIntro = true) {
   const lv = level();
   world.setKeyPlacements(lv.keys.map((id) => KEY_SPOTS[id]));
   resetPlayer();
+  releaseMobileInput();
   granny.reset({ x: lv.grannyStart[0], z: lv.grannyStart[1] }, lv.waypoints.map(([x, z, fl]) => ({ x, z, y: fl === 'upper' ? UPPER_Y : FLOOR_Y })), difficulty, lv.enemy);
   granny.group.visible = true;
   setKeyUI();
@@ -204,6 +457,7 @@ function startGame(diff = difficulty, lvl = levelIndex) {
   setLevel(lvl);
   audio.init(); audio.resume(); audio.playMusic(); audio.click();
   menu.classList.add('closing'); howto.classList.add('hidden'); pauseEl.classList.add('hidden'); deathEl.classList.add('hidden'); winEl.classList.add('hidden');
+  if (settingsEl) settingsEl.classList.add('hidden');
   resetRound(true);
   hud.classList.remove('hidden');
   menuLight.visible = false; flashlight.visible = true; hemi.intensity = 0.42; ambient.intensity = 0.17;
@@ -219,6 +473,7 @@ let withIntroTimer = null;
 function pauseGame() {
   if (state !== 'playing' || winning) return;
   state = 'paused'; keys.clear();
+  releaseMobileInput();
   $('pause-time').textContent = fmtTime(gameTime); $('pause-keys').textContent = `${keysFound} / 3`; updateMetaLabel();
   pauseEl.classList.remove('hidden'); audio.click(); audio.setChase(0); audio.pauseMusic();
   releaseLock();
@@ -226,12 +481,14 @@ function pauseGame() {
 
 function resumeGame() {
   if (state !== 'paused') return;
-  pauseEl.classList.add('hidden'); audio.resume(); audio.playMusic(); audio.click(); state = 'playing'; keys.clear(); lastTime = performance.now(); requestLock();
+  pauseEl.classList.add('hidden'); if (settingsEl) settingsEl.classList.add('hidden');
+  audio.resume(); audio.playMusic(); audio.click(); state = 'playing'; keys.clear(); lastTime = performance.now(); requestLock();
 }
 
 function quitToMenu() {
-  state = 'menu'; keys.clear(); releaseLock();
+  state = 'menu'; keys.clear(); releaseLock(); releaseMobileInput();
   pauseEl.classList.add('hidden'); deathEl.classList.add('hidden'); winEl.classList.add('hidden'); hud.classList.add('hidden'); howto.classList.add('hidden'); jumpscare.classList.add('hidden');
+  if (settingsEl) settingsEl.classList.add('hidden');
   fade.classList.remove('on', 'white'); won = false; winning = false;
   menu.classList.remove('closing'); resetRound(false); menuLight.visible = true; flashlight.visible = false; hemi.intensity = 0.52; ambient.intensity = 0.22;
   granny.group.visible = false; danger.classList.remove('chasing', 'close'); threatEl.classList.remove('show');
@@ -242,6 +499,7 @@ let won = false;
 function onCaught() {
   if (state !== 'playing' || winning) return;
   state = 'dying'; keys.clear(); player.vel.set(0, 0, 0); winning = true;
+  releaseMobileInput();
   audio.setChase(0); danger.classList.remove('chasing', 'close'); threatEl.classList.remove('show'); hurt.style.opacity = '1';
   audio.jumpscare();
   jumpscare.classList.remove('hidden');
@@ -260,6 +518,7 @@ function onCaught() {
 function onEscape() {
   if (state !== 'playing' || winning) return;
   winning = true; state = 'escaping'; keys.clear(); player.vel.set(0, 0, 0);
+  releaseMobileInput();
   audio.unlock(); audio.setChase(0); world.exitDoor.open(); world.exitOpen = true;
   danger.classList.remove('chasing', 'close'); threatEl.classList.remove('show'); promptEl.classList.add('hidden');
   releaseLock();
@@ -281,6 +540,7 @@ function onEscape() {
 
 // --------------------------- Pointer lock / input ---------------------------
 function requestLock() {
+  if (isTouchDevice) return; // touch uses the look zone on screen instead
   try {
     const p = canvas.requestPointerLock && canvas.requestPointerLock();
     if (p && p.then) p.then(() => { startedWithLock = true; }).catch(() => { pauseHint.classList.remove('hidden'); });
@@ -320,7 +580,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE') interact();
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('blur', () => { keys.clear(); releaseMobileInput(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pauseGame(); });
 
 function toggleFlashlight() {
@@ -415,13 +675,18 @@ function stepHeight(nx, nz, ux, uz) {
 }
 const keyDir = { f: 0, r: 0 };
 function updatePlayer(dt, time) {
-  const wantCrouch = keys.has('KeyC') || keys.has('ControlLeft');
+  // ----- Input: keyboard + mouse, or touch joystick + buttons -----
+  const touchX = mobile.enabled ? mobile.moveX : 0;
+  const touchY = mobile.enabled ? mobile.moveY : 0;
+  const touchMove = Math.hypot(touchX, touchY) > 0.18;
+  const wantCrouch = keys.has('KeyC') || keys.has('ControlLeft') || (mobile.enabled && mobile.crouch);
   player.crouching = wantCrouch;
-  keyDir.f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-  keyDir.r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  keyDir.f = ((keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0)) + (touchMove ? -touchY : 0);
+  keyDir.r = ((keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0)) + (touchMove ? touchX : 0);
   const len = Math.hypot(keyDir.f, keyDir.r) || 1; keyDir.f /= len; keyDir.r /= len;
-  const hasInput = Math.hypot(keyDir.f, keyDir.r) > 0.01 && (keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD') || keys.has('ArrowUp') || keys.has('ArrowDown') || keys.has('ArrowLeft') || keys.has('ArrowRight'));
-  const shift = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const keyInput = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD') || keys.has('ArrowUp') || keys.has('ArrowDown') || keys.has('ArrowLeft') || keys.has('ArrowRight');
+  const hasInput = keyInput || touchMove;
+  const shift = keys.has('ShiftLeft') || keys.has('ShiftRight') || (mobile.enabled && mobile.sprint);
   const wantSprint = shift && hasInput && keyDir.f > 0 && !player.crouching && player.stamina > 0.02 && !player.sprintingLock;
   player.sprinting = wantSprint;
   // stamina
@@ -552,6 +817,7 @@ function updateHUD(dt, time) {
 // ------------------------------- Main loop ----------------------------------
 function tick(dt) {
   wallTime += dt; const time = wallTime;
+  updateMobileHudVisibility();
 
   if (state === 'playing') {
     gameTime += dt;
@@ -655,7 +921,7 @@ function exposeDebug() {
   window.__game = {
     get state() { return state; }, get keysFound() { return keysFound; }, get gameTime() { return gameTime; }, get difficulty() { return difficulty; },
     get level() { return level().id; }, get levelIndex() { return levelIndex; }, levels: LEVELS, setLevel,
-    world, player, granny: () => granny, camera, scene, renderer, audio,
+    world, player, granny: () => granny, camera, scene, renderer, audio, mobile,
     navInfo: () => world.nav.info, navReach: () => world.nav.reachablePoints(),
     start: (d, lvl) => { if (state === 'menu') startGame(d || difficulty, lvl === undefined ? levelIndex : lvl); },
     teleport: (x, z, yaw = player.yaw, pitch = 0) => { player.pos.set(x, player.footY, z); player.yaw = yaw; player.pitch = pitch; player.vel.set(0, 0, 0); },
@@ -673,5 +939,6 @@ function exposeDebug() {
 }
 
 // ------------------------------- Start --------------------------------------
+setupMobileControls();
 requestAnimationFrame((t) => { lastTime = t; animate(t); });
 boot();
