@@ -126,6 +126,7 @@ const HUD_TARGETS = {
   crouch: 'mobile-crouch',
   interact: 'mobile-interact',
   joystick: 'joystick-zone',
+  flashlight: 'mobile-flashlight',
 };
 let hudDetached = false;
 
@@ -587,7 +588,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 function toggleFlashlight() {
   player.flashlightOn = !player.flashlightOn;
   audio.click();
-  toast(player.flashlightOn ? 'Flashlight on' : 'Flashlight off');
 }
 
 // ------------------------------- Interaction --------------------------------
@@ -944,12 +944,9 @@ setupMobileControls();
 requestAnimationFrame((t) => { lastTime = t; animate(t); });
 boot();
 // Flashlight button for phones
-const lightBtn = document.createElement('button');
-lightBtn.type = 'button';
-lightBtn.className = 'mobile-btn';
-lightBtn.textContent = '🔦 Light';
-lightBtn.addEventListener('click', () => { if (state === 'playing') toggleFlashlight(); });
-$('mobile-actions')?.appendChild(lightBtn);
+$('mobile-flashlight')?.addEventListener('click', () => {
+  if (state === 'playing') toggleFlashlight();
+});
 
 // Fullscreen on Enter the house / Resume
 function goFullscreen() {
