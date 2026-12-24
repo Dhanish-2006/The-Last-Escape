@@ -165,7 +165,7 @@ button { font: inherit; color: inherit; }
 .riddle { list-style: none; padding: 12px 16px !important; margin: 6px 0 14px !important; border-left: 2px solid var(--blood); background: rgba(130, 20, 20, 0.12); }
 .riddle li { margin-bottom: 6px !important; font-style: italic; }
 .riddle li:last-child { margin-bottom: 0 !important; }
-keys-grid, .keys-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-family: var(--type); font-size: 10.5px; letter-spacing: 0.06em; color: var(--bone-dim); text-transform: uppercase; }
+.keys-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-family: var(--type); font-size: 10.5px; letter-spacing: 0.06em; color: var(--bone-dim); text-transform: uppercase; }
 .keys-grid span { display: inline-flex; align-items: center; gap: 4px; }
 kbd {
   display: inline-block; font-family: var(--type); font-size: 0.72em; line-height: 1; padding: 4px 6px 3px; min-width: 22px; text-align: center;
@@ -357,6 +357,7 @@ kbd {
 .touch-label {
   position: absolute;
   bottom: 0;
+  white-space: nowrap;
   color: rgba(236, 228, 210, 0.65);
   font-size: 10px;
   letter-spacing: 0.2em;
@@ -382,22 +383,30 @@ kbd {
   justify-content: flex-end;
   align-items: flex-end;
   gap: 11px;
-  width: 190px;
+  width: 200px;
   pointer-events: none;
 }
 
 .mobile-btn {
   pointer-events: auto;
-  width: 72px;
-  height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 76px;
+  height: 68px;
+  padding: 6px 9px;
   border: 1px solid rgba(236, 228, 210, 0.4);
-  border-radius: 14px;
+  border-radius: 18px;
   color: #f4ecda;
   background: rgba(8, 9, 12, 0.78);
   box-shadow: 0 5px 18px rgba(0,0,0,0.5);
   font-family: var(--type);
   font-size: 10px;
   letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-align: center;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -411,15 +420,17 @@ kbd {
 }
 
 .interact-btn {
-  width: 154px;
-  height: 57px;
+  min-width: 160px;
+  height: 62px;
   background: rgba(110, 22, 22, 0.88);
   border-color: rgba(224, 67, 60, 0.8);
 }
 
 .pause-mobile-btn {
   width: 52px;
+  min-width: 52px;
   height: 52px;
+  padding: 0;
   border-radius: 50%;
   font-size: 17px;
 }
@@ -545,6 +556,7 @@ kbd {
     right: 10px;
     bottom: 12px;
     gap: 8px;
+    width: 190px;
   }
 
   .joystick-zone {
@@ -553,7 +565,7 @@ kbd {
   }
 
   .look-zone {
-    left: 40%;
+    left: 45%;
     top: 15%;
     right: 0;
     bottom: 28%;
@@ -587,22 +599,25 @@ kbd {
     bottom: 8px;
     right: 12px;
     gap: 6px;
+    width: 170px;
   }
 
   .mobile-btn {
-    width: 60px;
-    height: 48px;
+    min-width: 64px;
+    height: 56px;
+    padding: 4px 6px;
     font-size: 9px;
   }
 
   .interact-btn {
-    width: 125px;
-    height: 45px;
+    min-width: 134px;
+    height: 52px;
   }
 
   .pause-mobile-btn {
     width: 42px;
+    min-width: 42px;
     height: 42px;
+    font-size: 14px;
   }
 }
-
