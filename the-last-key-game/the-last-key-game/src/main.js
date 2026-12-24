@@ -359,7 +359,9 @@ async function boot() {
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_face_mask.png`),
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_hair.png`),
      texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_body.png`),
-     texLoader.loadAsync(`${import.meta.env.BASE_URL}Tex.colorSpace = THREE.SRGBColorSpace; eyesTex.colorSpace = THREE.SRGBColorSpace;
+     texLoader.loadAsync(`${import.meta.env.BASE_URL}textures/granny_eyes.png`),
+    ]);
+    faceTex.colorSpace = THREE.SRGBColorSpace; bodyTex.colorSpace = THREE.SRGBColorSpace; eyesTex.colorSpace = THREE.SRGBColorSpace;
     updateLoad(0.08, 'Opening the front door…');
     await world.load((p) => updateLoad(0.08 + p * 0.82, p < 0.45 ? 'Dusting off the rooms…' : p < 0.86 ? 'Hanging the wallpaper…' : 'Waking Granny…'));
     updateLoad(0.94, 'Waking Granny…');
