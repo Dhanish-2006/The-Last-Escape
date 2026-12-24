@@ -621,3 +621,7 @@ kbd {
     font-size: 14px;
   }
 }
+
+/* Buttons moved by a saved HUD layout sit directly inside #mobile-controls */
+#mobile-controls > .mobile-btn { position: absolute; }
+#mobile-controls > .mobile-btn:not(.pause-mobile-btn) { width: max-content; }
