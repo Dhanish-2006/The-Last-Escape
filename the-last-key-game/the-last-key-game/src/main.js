@@ -90,11 +90,9 @@ let wallTime = 0;
 let aiFrozen = false;
 
 // ------------------------------- Mobile / touch -----------------------------
-const isTouchDevice = () =>
-  window.matchMedia('(pointer: coarse)').matches ||
-  navigator.maxTouchPoints > 0;
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
 
-const TOUCH_SENS_BASE = 0.0026;  // look speed when sensitivity is 6
+const TOUCH_SENS_BASE = 0.004;  // look speed when sensitivity is 6
 const JOY_RADIUS = 44;           // how far the stick knob can move (px)
 const PREF_KEY = 'granny.gc.prefs.v1';
 const HUD_KEY = 'granny.gc.hudLayout.v1';
@@ -562,13 +560,13 @@ document.addEventListener('pointerlockchange', () => {
 });
 canvas.addEventListener('click', () => { if (state === 'playing' && !pointerLocked) requestLock(); });
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || winning) return;
-  if (!pointerLocked && !window.__forceMouseLook) return;
-  const sens = 0.00205;
+  if (state !== 'playing' || winning || isTouchDevice) return;
+  const dragging = (e.buttons & 1) === 1;
+  if (!pointerLocked && !dragging && !window.__forceMouseLook) return;
+  const sens = 0.004 * (mobile.sens / 6);
   player.yaw -= (e.movementX || 0) * sens;
   player.pitch = clamp(player.pitch - (e.movementY || 0) * sens, -1.38, 1.38);
 });
-
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (state === 'playing' && !pointerLocked) { e.preventDefault(); pauseGame(); }
@@ -945,3 +943,17 @@ function exposeDebug() {
 setupMobileControls();
 requestAnimationFrame((t) => { lastTime = t; animate(t); });
 boot();
+// Flashlight button for phones
+const lightBtn = document.createElement('button');
+lightBtn.type = 'button';
+lightBtn.className = 'mobile-btn';
+lightBtn.textContent = '🔦 Light';
+lightBtn.addEventListener('click', () => { if (state === 'playing') toggleFlashlight(); });
+$('mobile-actions')?.appendChild(lightBtn);
+
+// Fullscreen on Enter the house / Resume
+function goFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+}
+startBtn.addEventListener('click', goFullscreen);
+$('resume-btn').addEventListener('click', goFullscreen);
