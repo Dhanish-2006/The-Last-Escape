@@ -2,779 +2,239 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Granny: The Last Key — A Horror Escape</title>
-  <meta name="description" content="A first-person horror escape game. Find three keys, unlock the front door, and escape Granny." />
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Granny: The Last Key — A Fan-Made Horror Escape</title>
+  <meta name="description" content="A fan-made first-person horror escape game. Find three keys, unlock the front door, and do not let Granny hear you." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307080b'/%3E%3Ccircle cx='23' cy='23' r='10' fill='none' stroke='%23c22b2b' stroke-width='5'/%3E%3Cpath d='M30 30 L50 50 M42 42 L48 36 M48 48 L54 42' stroke='%23c22b2b' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
-
-  <link rel="stylesheet" href="./fonts/fonts.css" />
-  <link rel="stylesheet" href="./src/style.css" />
-
-  <!-- Mobile HUD labels + Game Controls modal (tabs, preview, editor) -->
-  <style id="gc-style">
-    /* ===== Mobile HUD labels ===== */
-    .touch-label em, .look-hint em { font-style: normal; font-weight: 500; opacity: 0.85; }
-
-    .mobile-btn .btn-ico {
-      display: block; font-size: 22px; line-height: 1; pointer-events: none;
-    }
-    .mobile-btn .btn-txt {
-      display: block; font-size: 11px; line-height: 1.15; pointer-events: none;
-    }
-    .mobile-btn .btn-txt em {
-      display: block; font-style: normal; font-size: 10px; opacity: 0.8;
-    }
-
-    #mobile-controls .look-hint {
-      position: absolute; right: 14px; top: 45%; transform: translateY(-50%);
-      z-index: 3;
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
-      padding: 8px 12px; border-radius: 14px;
-      color: #fff; font-size: 12px; line-height: 1.2; text-align: center;
-      background: rgba(0,0,0,0.35);
-      border: 1px solid rgba(120,200,255,0.35);
-      pointer-events: none; user-select: none; -webkit-user-select: none;
-    }
-    #mobile-controls .look-hint::before {
-      content: '📷'; font-size: 22px; line-height: 1;
-    }
-    #mobile-controls.no-labels .touch-label,
-    #mobile-controls.no-labels .btn-txt,
-    #mobile-controls.no-labels .look-hint { display: none; }
-
-    /* ===== Game Controls modal ===== */
-    #settings .gc-card {
-      width: min(94vw, 720px); max-width: min(94vw, 720px);
-      max-height: 92vh; overflow-y: auto;
-    }
-    #settings #settings-title {
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-    }
-    #settings .gc-pad { font-size: 1.05em; }
-
-    #settings .gc-tabs { display: flex; gap: 10px; margin: 14px 0 18px; }
-    #settings .gc-tab {
-      flex: 1; padding: 12px 8px; border-radius: 12px; cursor: pointer;
-      background: rgba(8,16,28,0.85); color: #dbe7f5;
-      border: 1px solid rgba(110,170,255,0.4);
-      font: inherit; font-size: 14px; font-weight: 600;
-      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
-    }
-    #settings .gc-tab:hover { border-color: rgba(130,200,255,0.85); }
-    #settings .gc-tab.active {
-      background: linear-gradient(180deg, #3ab6ff, #1e8fe6);
-      border-color: #9adaff; color: #fff;
-      box-shadow: 0 0 18px rgba(60,170,255,0.55);
-    }
-
-    #settings .gc-panel { text-align: left; }
-    #settings .gc-panel.hidden { display: none; }
-
-    #settings .gc-row {
-      display: flex; align-items: flex-start; justify-content: flex-start;
-      gap: 12px; text-align: left; cursor: pointer;
-    }
-    #settings .gc-row-text b { display: block; color: #fff; font-size: 15px; }
-    #settings .gc-row-text small { display: block; color: #9fb3c8; font-size: 12px; margin-top: 2px; }
-
-    #settings .gc-row input[type="checkbox"] {
-      -webkit-appearance: none; appearance: none;
-      flex: 0 0 28px; width: 28px; height: 28px; margin: 0;
-      display: inline-grid; place-content: center;
-      border-radius: 8px; border: 2px solid #3f8fe0;
-      background: rgba(8,18,32,0.9); cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
-    }
-    #settings .gc-row input[type="checkbox"]:checked {
-      background: #1f8fe6; border-color: #7cc8ff;
-      box-shadow: 0 0 12px rgba(60,170,255,0.55);
-    }
-    #settings .gc-row input[type="checkbox"]:checked::after {
-      content: '✓'; color: #fff; font-size: 18px; font-weight: 900; line-height: 1;
-    }
-
-    #settings .gc-preview {
-      position: relative; width: 100%; height: 300px; margin: 12px 0 16px;
-      border-radius: 14px; overflow: hidden;
-      border: 2px dashed rgba(150,200,255,0.55);
-      background:
-        radial-gradient(120% 95% at 50% 30%, rgba(70,95,130,0.55), rgba(6,10,16,0.94) 72%),
-        #070b11;
-      touch-action: none; user-select: none; -webkit-user-select: none;
-    }
-    #settings .gc-preview-item {
-      position: absolute; transform: translate(-50%, -50%);
-      width: 46px; height: 46px; border-radius: 50%;
-      display: grid; place-items: center;
-      background: rgba(12,20,32,0.9);
-      border: 2px solid rgba(200,225,255,0.78);
-      box-shadow: 0 0 12px rgba(90,170,255,0.35);
-      color: #fff; cursor: grab; touch-action: none;
-    }
-    #settings .gc-preview-item .gc-ic { font-size: 20px; line-height: 1; pointer-events: none; }
-    #settings .gc-preview-item[data-hud="joystick"] { width: 78px; height: 78px; }
-    #settings .gc-preview-item[data-hud="joystick"] .gc-ic { font-size: 30px; }
-    #settings .gc-preview-item .gc-dot {
-      position: absolute; right: -6px; bottom: -2px;
-      width: 14px; height: 14px; border-radius: 50%;
-      background: #2fa8ff; border: 2px solid #d9f0ff;
-      box-shadow: 0 0 8px rgba(47,168,255,0.9); pointer-events: none;
-    }
-    #settings .gc-preview-item.dragging {
-      cursor: grabbing; border-color: #7fd0ff; box-shadow: 0 0 20px rgba(90,190,255,0.85);
-    }
-    #settings .gc-preview.locked .gc-preview-item { pointer-events: none; cursor: default; opacity: 0.85; }
-    #settings .gc-preview.locked .gc-preview-item .gc-dot { display: none; }
-    #settings .gc-preview-note {
-      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      width: 44%; text-align: center; color: #eaf2fb;
-      font-size: 14px; line-height: 1.35; pointer-events: none;
-      text-shadow: 0 1px 6px rgba(0,0,0,0.95);
-    }
-    #settings .gc-actions {
-      display: flex; gap: 12px; align-items: center; justify-content: space-between;
-      margin-top: 4px;
-    }
-    #settings .gc-actions .btn { flex: 1; }
-    #settings .gc-done-row { display: flex; justify-content: center; margin-top: 14px; }
-    #settings .gc-done-row .btn { min-width: 160px; }
-
-    #settings .gc-sens-row {
-      display: flex; align-items: center; gap: 10px; margin-top: 12px;
-    }
-    #settings .gc-sens-row input[type="range"] { flex: 1; accent-color: #35b4ff; }
-    #settings .gc-sens-val { min-width: 28px; text-align: center; color: #7fd0ff; font-weight: 700; }
-  </style>
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/src/style.css" />
 </head>
-
 <body>
-<div id="app">
+  <div id="app">
+    <canvas id="game" aria-label="Game view"></canvas>
 
-  <canvas id="game" aria-label="Game view"></canvas>
+    <!-- Atmosphere overlays -->
+    <div id="vignette" class="fx"></div>
+    <div id="grain" class="fx"></div>
+    <div id="danger" class="fx"></div>
+    <div id="hurt" class="fx"></div>
 
-  <!-- Atmosphere -->
-  <div id="vignette" class="fx"></div>
-  <div id="grain" class="fx"></div>
-  <div id="danger" class="fx"></div>
-  <div id="hurt" class="fx"></div>
-
-  <!-- Main HUD -->
-  <div id="hud" class="hidden" aria-live="off">
-
-    <div class="hud-top">
-
-      <div class="hud-keys">
-        <div class="hud-label">Keys found</div>
-
-        <div class="key-row">
-          <div class="key-slot" data-key="0" title="First key">
-            <svg viewBox="0 0 64 32" aria-hidden="true">
-              <circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/>
-              <path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-            </svg>
+    <!-- HUD -->
+    <div id="hud" class="hidden" aria-live="off">
+      <div class="hud-top">
+        <div class="hud-keys">
+          <div class="hud-label">Keys found</div>
+          <div class="key-row">
+            <div class="key-slot" data-key="0" title="First key">
+              <svg viewBox="0 0 64 32" aria-hidden="true"><circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+            </div>
+            <div class="key-slot" data-key="1" title="Second key">
+              <svg viewBox="0 0 64 32" aria-hidden="true"><circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+            </div>
+            <div class="key-slot" data-key="2" title="Third key">
+              <svg viewBox="0 0 64 32" aria-hidden="true"><circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+            </div>
           </div>
-
-          <div class="key-slot" data-key="1" title="Second key">
-            <svg viewBox="0 0 64 32" aria-hidden="true">
-              <circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/>
-              <path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-            </svg>
-          </div>
-
-          <div class="key-slot" data-key="2" title="Third key">
-            <svg viewBox="0 0 64 32" aria-hidden="true">
-              <circle cx="15" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="4"/>
-              <path d="M24 16h34M48 16v8M39 16v6M57 16v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-            </svg>
-          </div>
+          <div class="key-count"><span id="key-count">0</span><span class="dim"> / 3</span></div>
         </div>
 
-        <div class="key-count">
-          <span id="key-count">0</span><span class="dim"> / 3</span>
+        <div class="hud-objective">
+          <div class="hud-label">Objective</div>
+          <div id="objective-text">Unlock the front door</div>
+          <div id="key-sense" class="sense"><span class="sense-dot"></span><span id="key-sense-text">The keys are hidden in the house.</span></div>
+        </div>
+
+        <div class="hud-meta">
+          <div class="hud-label" id="difficulty-label">Level 1 · Normal</div>
+          <div class="timer" id="timer">00:00</div>
+          <button id="pause-btn" class="icon-btn" title="Pause (Esc)" aria-label="Pause">II</button>
         </div>
       </div>
 
-      <div class="hud-objective">
-        <div class="hud-label">Objective</div>
-        <div id="objective-text">Unlock the front door</div>
-        <div id="key-sense" class="sense">
-          <span class="sense-dot"></span>
-          <span id="key-sense-text">The keys are hidden in the house.</span>
+      <div id="threat" class="threat" aria-hidden="true">SHE SEES YOU</div>
+      <div id="crosshair"><span></span></div>
+      <div id="prompt" class="prompt hidden"><kbd>E</kbd><span id="prompt-text">Take key</span></div>
+      <div id="subtitle" class="subtitle"></div>
+      <div id="toast-stack" class="toast-stack"></div>
+      <div class="hud-bottom">
+        <div class="controls-hint">
+          <span><kbd>W A S D</kbd> Move</span>
+          <span><kbd>Shift</kbd> Sprint</span>
+          <span><kbd>C</kbd> Crouch</span>
+          <span><kbd>F</kbd> Flashlight</span>
+          <span><kbd>E</kbd> Interact</span>
         </div>
-      </div>
-
-      <div class="hud-meta">
-        <div class="hud-label" id="difficulty-label">Level 1 · Normal</div>
-        <div class="timer" id="timer">00:00</div>
-        <button id="pause-btn" class="icon-btn" title="Pause (Esc)" aria-label="Pause">II</button>
-      </div>
-
-    </div>
-
-    <div id="threat" class="threat" aria-hidden="true">SHE SEES YOU</div>
-    <div id="crosshair"><span></span></div>
-
-    <div id="prompt" class="prompt hidden">
-      <kbd>E</kbd>
-      <span id="prompt-text">Take key</span>
-    </div>
-
-    <div id="subtitle" class="subtitle"></div>
-    <div id="toast-stack" class="toast-stack"></div>
-
-    <div class="hud-bottom">
-      <div class="controls-hint">
-        <span><kbd>W A S D</kbd> Move</span>
-        <span><kbd>Shift</kbd> Sprint</span>
-        <span><kbd>C</kbd> Crouch</span>
-        <span><kbd>F</kbd> Flashlight</span>
-        <span><kbd>E</kbd> Interact</span>
-      </div>
-
-      <div class="stamina-wrap" id="stamina-wrap">
-        <div class="hud-label">Breath</div>
-        <div class="stamina">
-          <div id="stamina-fill"></div>
+        <div class="stamina-wrap" id="stamina-wrap">
+          <div class="hud-label">Breath</div>
+          <div class="stamina"><div id="stamina-fill"></div></div>
         </div>
       </div>
     </div>
+
+    <!-- Main menu -->
+    <section id="menu" class="screen">
+      <div class="menu-shade"></div>
+      <div class="menu-inner">
+        <div class="menu-kicker"><span class="kicker-line"></span> A fan-made horror escape <span class="kicker-line"></span></div>
+        <h1 class="title">Granny</h1>
+        <div class="subtitle-main"><span>The</span> Last Key</div>
+        <p class="menu-copy">
+          The front door is bound by three old padlocks. The keys are somewhere in her house.
+          <em>She is somewhere in it too.</em>
+        </p>
+
+        <div class="levels" role="group" aria-label="Level">
+          <button class="level-btn active" data-level="0">Level 1 <small>The Ground Floor</small></button>
+          <button class="level-btn" data-level="1">Level 2 <small>Upstairs</small></button>
+          <button class="level-btn" data-level="2">Level 3 <small>Midnight</small></button>
+          <button class="level-btn" data-level="3">Level 4 <small>The Long Night</small></button>
+        </div>
+        <div id="level-blurb" class="level-blurb">Three keys on the ground floor. Learn the house.</div>
+
+        <div class="difficulty" role="group" aria-label="Difficulty">
+          <button class="diff-btn" data-diff="easy">Easy <small>She hears less</small></button>
+          <button class="diff-btn active" data-diff="normal">Normal <small>The intended night</small></button>
+          <button class="diff-btn" data-diff="nightmare">Nightmare <small>She is never far</small></button>
+        </div>
+
+        <div class="menu-actions">
+          <button id="start-btn" class="btn btn-primary" disabled>
+            <span id="start-label">Preparing the house…</span>
+          </button>
+          <button id="howto-btn" class="btn btn-ghost">How to play</button>
+        </div>
+        <div class="volume-row">
+          <label class="vol-label" for="music-vol">Music</label>
+          <input id="music-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume" />
+          <span id="music-vol-val" class="vol-val">100%</span>
+        </div>
+        <div class="load-line"><div id="load-fill"></div></div>
+        <div id="load-text" class="load-text">Loading the house…</div>
+      </div>
+      <div class="menu-side">
+        <div class="side-quote">“Come out, dear.<br/>Granny only wants to play.”</div>
+        <div class="side-mark">3:17 AM<br/><span>Somewhere off the old road</span></div>
+      </div>
+      <div class="menu-footer">
+        <span>House map: amogusstrikesback2 (CC BY 4.0)</span>
+        <span>Granny character: Yandu27 (CC BY 4.0)</span>
+        <span>Unofficial fan project · not affiliated with DVloper</span>
+      </div>
+    </section>
+
+    <!-- How to play -->
+    <section id="howto" class="screen modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="modal-card">
+        <button class="close-x" id="howto-close" aria-label="Close">×</button>
+        <div class="menu-kicker"><span class="kicker-line"></span> Survive the night <span class="kicker-line"></span></div>
+        <h2 id="howto-title">How to play</h2>
+        <div class="howto-grid">
+          <div class="howto-col">
+            <h3>Find a way out</h3>
+            <p>Three brass keys unlock the three padlocks on the front door. Each level hides them in new rooms.</p>
+            <ul class="riddle">
+              <li><b>Level 1:</b> all three keys are on the ground floor.</li>
+              <li><b>Level 2:</b> two keys are upstairs. Use the main staircase.</li>
+              <li><b>Level 3:</b> all three keys are upstairs. She hunts on both floors.</li>
+              <li><b>Level 4:</b> two keys are upstairs, one is in the red room. She is faster.</li>
+            </ul>
+            <p>The key sense on the screen shows how close the nearest key is. Walk up to a key and press <kbd>E</kbd>. Walk to the front door with all three keys and press <kbd>E</kbd> to escape.</p>
+          </div>
+          <div class="howto-col">
+            <h3>Do not wake her</h3>
+            <p>Granny hunts by sight and sound. She hears running feet, rattling locks and dropped keys.</p>
+            <ul class="rules">
+              <li><b>Sprint</b> is fast, but loud and tiring.</li>
+              <li><b>Crouch</b> is slow and quiet. She sees a crouching target later.</li>
+              <li>Your <b>flashlight</b> helps you see, but it also helps her find you.</li>
+              <li>Break her line of sight. She searches where she last saw you.</li>
+            </ul>
+            <div class="keys-grid">
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+              <span><kbd>Mouse</kbd> Look</span>
+              <span><kbd>Shift</kbd> Sprint</span>
+              <span><kbd>C</kbd> Crouch</span>
+              <span><kbd>F</kbd> Flashlight</span>
+              <span><kbd>E</kbd> Interact</span>
+              <span><kbd>Esc</kbd> Pause</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="howto-ok" class="btn btn-primary btn-small">I understand</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section id="pause" class="screen modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card narrow">
+        <div class="menu-kicker"><span class="kicker-line"></span> Hold your breath <span class="kicker-line"></span></div>
+        <h2>Paused</h2>
+        <p class="modal-copy">She waits for you to move again.</p>
+        <div class="pause-stats">
+          <div><span>Time</span><b id="pause-time">00:00</b></div>
+          <div><span>Keys</span><b id="pause-keys">0 / 3</b></div>
+          <div><span>Mode</span><b id="pause-diff">Normal</b></div>
+        </div>
+        <div class="volume-row">
+          <label class="vol-label" for="pause-music-vol">Music</label>
+          <input id="pause-music-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Music volume" />
+          <span id="pause-music-vol-val" class="vol-val">100%</span>
+        </div>
+        <div class="modal-actions column">
+          <button id="resume-btn" class="btn btn-primary btn-small">Resume</button>
+          <button id="restart-btn" class="btn btn-ghost btn-small">Start over</button>
+          <button id="quit-btn" class="btn btn-ghost btn-small">Main menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Death / win screens -->
+    <section id="death" class="screen modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card narrow result-card death-card">
+        <div class="result-kicker">The night is hungry</div>
+        <h2>She found you</h2>
+        <p class="modal-copy" id="death-copy">The house keeps what it catches.</p>
+        <div class="result-stats" id="death-stats"></div>
+        <div class="modal-actions column">
+          <button id="retry-btn" class="btn btn-primary btn-small">Try again</button>
+          <button id="death-menu-btn" class="btn btn-ghost btn-small">Main menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="win" class="screen modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card narrow result-card win-card">
+        <div class="result-kicker">Dawn is still far away</div>
+        <h2>You escaped</h2>
+        <p class="modal-copy" id="win-copy">The cold air tastes like freedom. Behind you, something strikes the door.</p>
+        <div class="result-stats" id="win-stats"></div>
+        <div class="modal-actions column">
+          <button id="next-btn" class="btn btn-primary btn-small hidden">Next level</button>
+          <button id="again-btn" class="btn btn-ghost btn-small">Play again</button>
+          <button id="win-menu-btn" class="btn btn-ghost btn-small">Main menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jumpscare -->
+    <div id="jumpscare" class="hidden" aria-hidden="true">
+      <div class="js-face"></div>
+      <div class="js-bat"></div>
+    </div>
+
+    <!-- Intro caption + fades -->
+    <div id="intro-caption" class="intro-caption hidden">
+      <span class="intro-time">3:17 AM</span>
+      <p>The front door is locked. Three padlocks. Three keys.</p>
+      <p>Find them before she finds you.</p>
+    </div>
+    <div id="pause-hint" class="pause-hint hidden">Click to look around</div>
+    <div id="fade" class="fx"></div>
+    <div id="flash" class="fx"></div>
   </div>
 
-  <!-- MOBILE CONTROLS -->
-  <div id="mobile-controls" class="mobile-controls hidden">
-
-    <!-- Movement joystick -->
-    <div id="joystick-zone" class="joystick-zone">
-      <div id="joystick-base" class="joystick-base">
-        <div id="joystick-stick" class="joystick-stick"></div>
-      </div>
-      <span class="touch-label">Move <em>(Touch &amp; Drag)</em></span>
-    </div>
-
-    <!-- Camera touch area -->
-    <div id="look-zone" class="look-zone" aria-label="Touch here to look around">
-     <span id="look-hint" class="look-hint">Look Around</span>
-    </div>
-
-    <!-- Action buttons -->
-    <div id="mobile-actions" class="mobile-actions">
-
-      <button id="mobile-run" class="mobile-btn run-btn" type="button">
-        <span class="btn-ico" aria-hidden="true">🏃</span>
-        <span class="btn-txt">Run</span>
-      </button>
-
-      <button id="mobile-crouch" class="mobile-btn crouch-btn" type="button">
-        <span class="btn-ico" aria-hidden="true">🧎</span>
-        <span class="btn-txt">Crouch <em>(Sneak)</em></span>
-      </button>
-
-      <button id="mobile-interact" class="mobile-btn interact-btn" type="button">
-        <span class="btn-ico" aria-hidden="true">✋</span>
-        <span class="btn-txt">Take / Use <em>(Pick Key, Open Door)</em></span>
-      </button>
-      <button id="mobile-flashlight" class="mobile-btn" type="button">
-        <span class="btn-ico" aria-hidden="true">🔦</span>
-        <span class="btn-txt">Light <em>(On / Off)</em></span>
-      </button>
-      <button id="mobile-pause" class="mobile-btn pause-mobile-btn" type="button">
-        <span>II</span>
-      </button>
-
-    </div>
-  </div>
-
-  <!-- Main menu -->
-  <section id="menu" class="screen">
-
-    <div class="menu-shade"></div>
-
-    <div class="menu-inner">
-
-      <div class="menu-kicker">
-        <span class="kicker-line"></span>
-        A fan-made horror escape
-        <span class="kicker-line"></span>
-      </div>
-
-      <h1 class="title">Granny</h1>
-      <div class="subtitle-main"><span>The</span> Last Key</div>
-
-      <p class="menu-copy">
-        The front door is bound by three old padlocks. The keys are somewhere in her house.
-        <em>She is somewhere in it too.</em>
-      </p>
-
-      <div class="levels" role="group" aria-label="Level">
-        <button class="level-btn active" data-level="0">Level 1 <small>The Ground Floor</small></button>
-        <button class="level-btn" data-level="1">Level 2 <small>Upstairs</small></button>
-        <button class="level-btn" data-level="2">Level 3 <small>Midnight</small></button>
-        <button class="level-btn" data-level="3">Level 4 <small>The Long Night</small></button>
-      </div>
-
-      <div id="level-blurb" class="level-blurb">
-        Three keys on the ground floor. Learn the house.
-      </div>
-
-      <div class="difficulty" role="group" aria-label="Difficulty">
-        <button class="diff-btn" data-diff="easy">Easy <small>She hears less</small></button>
-        <button class="diff-btn active" data-diff="normal">Normal <small>The intended night</small></button>
-        <button class="diff-btn" data-diff="nightmare">Nightmare <small>She is never far</small></button>
-      </div>
-
-      <div class="menu-actions">
-        <button id="start-btn" class="btn btn-primary" disabled>
-          <span id="start-label">Preparing the house…</span>
-        </button>
-
-        <button id="howto-btn" class="btn btn-ghost">How to play</button>
-        <button id="settings-btn" class="btn btn-ghost">Settings</button>
-      </div>
-
-      <div class="volume-row">
-        <label class="vol-label" for="music-vol">Music</label>
-        <input id="music-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="60" aria-label="Music volume" />
-        <span id="music-vol-val" class="vol-val">60%</span>
-      </div>
-
-      <div class="load-line">
-        <div id="load-fill"></div>
-      </div>
-
-      <div id="load-text" class="load-text">Loading the house…</div>
-    </div>
-
-    <div class="menu-side">
-      <div class="side-quote">“Come out, dear.<br/>Granny only wants to play.”</div>
-      <div class="side-mark">3:17 AM<br/><span>Somewhere off the old road</span></div>
-    </div>
-
-    <div class="menu-footer">
-      <span>House map: amogusstrikesback2 (CC BY 4.0)</span>
-      <span>Granny character: Yandu27 (CC BY 4.0)</span>
-      <span>Unofficial fan project · not affiliated with DVloper</span>
-    </div>
-  </section>
-
-  <!-- How to play -->
-  <section id="howto" class="screen modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
-    <div class="modal-card">
-
-      <button class="close-x" id="howto-close" aria-label="Close">×</button>
-
-      <div class="menu-kicker">
-        <span class="kicker-line"></span>
-        Survive the night
-        <span class="kicker-line"></span>
-      </div>
-
-      <h2 id="howto-title">How to play</h2>
-
-      <div class="howto-grid">
-
-        <div class="howto-col">
-          <h3>Find a way out</h3>
-
-          <p>Three brass keys unlock the three padlocks on the front door. Each level hides them in new rooms.</p>
-
-          <ul class="riddle">
-            <li><b>Level 1:</b> all three keys are on the ground floor.</li>
-            <li><b>Level 2:</b> two keys are upstairs. Use the main staircase.</li>
-            <li><b>Level 3:</b> all three keys are upstairs. She hunts on both floors.</li>
-            <li><b>Level 4:</b> two keys are upstairs, one is in the red room. She is faster.</li>
-          </ul>
-
-          <p>The key sense on the screen shows how close the nearest key is. Walk up to a key and press <kbd>E</kbd>. Walk to the front door with all three keys and press <kbd>E</kbd> to escape.</p>
-        </div>
-
-        <div class="howto-col">
-          <h3>Do not wake her</h3>
-
-          <p>Granny hunts by sight and sound. She hears running feet, rattling locks and dropped keys.</p>
-
-          <ul class="rules">
-            <li><b>Sprint</b> is fast, but loud and tiring.</li>
-            <li><b>Crouch</b> is slow and quiet. She sees a crouching target later.</li>
-            <li>Your <b>flashlight</b> helps you see, but it also helps her find you.</li>
-            <li>Break her line of sight. She searches where she last saw you.</li>
-          </ul>
-
-          <div class="keys-grid">
-            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
-            <span><kbd>Mouse</kbd> Look</span>
-            <span><kbd>Shift</kbd> Sprint</span>
-            <span><kbd>C</kbd> Crouch</span>
-            <span><kbd>F</kbd> Flashlight</span>
-            <span><kbd>E</kbd> Interact</span>
-            <span><kbd>Esc</kbd> Pause</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button id="howto-ok" class="btn btn-primary btn-small">I understand</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- SETTINGS -->
-  <section id="settings" class="screen modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="modal-card gc-card">
-
-      <button class="close-x" id="settings-close" aria-label="Close">×</button>
-
-      <div class="menu-kicker">
-        <span class="kicker-line"></span>
-        Customize your game
-        <span class="kicker-line"></span>
-      </div>
-
-      <h2 id="settings-title"><span class="gc-pad" aria-hidden="true">🎮</span> Game Controls</h2>
-
-      <div class="gc-tabs" role="tablist" aria-label="Game controls sections">
-        <button class="gc-tab active" id="gc-tab-hud" type="button" role="tab" aria-selected="true" aria-controls="gc-panel-hud" data-gc-tab="hud">HUD Edit</button>
-        <button class="gc-tab" id="gc-tab-options" type="button" role="tab" aria-selected="false" aria-controls="gc-panel-options" data-gc-tab="options">Control Options</button>
-        <button class="gc-tab" id="gc-tab-sens" type="button" role="tab" aria-selected="false" aria-controls="gc-panel-sens" data-gc-tab="sens">Sensitivity</button>
-      </div>
-
-      <div class="settings-content">
-
-        <!-- HUD EDIT -->
-        <div class="gc-panel" id="gc-panel-hud" role="tabpanel" aria-labelledby="gc-tab-hud" data-gc-panel="hud">
-
-          <label class="setting-row gc-row">
-            <input id="mobile-hud-toggle" type="checkbox" checked />
-            <span class="gc-row-text">
-              <b>Enable Mobile HUD</b>
-              <small>Show touch controls on mobile</small>
-            </span>
-          </label>
-
-          <div class="gc-preview" id="gc-preview">
-
-            <div class="gc-preview-item" data-hud="pause" style="left:8%; top:9%;">
-              <span class="gc-ic" aria-hidden="true">II</span>
-              <span class="gc-dot"></span>
-            </div>
-
-            <div class="gc-preview-item" data-hud="run" style="left:8%; top:38%;">
-              <span class="gc-ic" aria-hidden="true">🏃</span>
-              <span class="gc-dot"></span>
-            </div>
-
-            <div class="gc-preview-item" data-hud="look" style="left:88%; top:22%;">
-              <span class="gc-ic" aria-hidden="true">📷</span>
-              <span class="gc-dot"></span>
-            </div>
-
-            <div class="gc-preview-item" data-hud="crouch" style="left:88%; top:50%;">
-              <span class="gc-ic" aria-hidden="true">🧎</span>
-              <span class="gc-dot"></span>
-            </div>
-
-            <div class="gc-preview-item" data-hud="interact" style="left:80%; top:80%;">
-              <span class="gc-ic" aria-hidden="true">✋</span>
-              <span class="gc-dot"></span>
-            </div>
-
-            <div class="gc-preview-item" data-hud="joystick" style="left:20%; top:78%;">
-              <span class="gc-ic" aria-hidden="true">🕹️</span>
-              <span class="gc-dot"></span>
-            </div>
-           <div class="gc-preview-item" data-hud="flashlight" style="left:68%; top:50%;">
-              <span class="gc-ic" aria-hidden="true">🔦</span>
-              <span class="gc-dot"></span>
-           </div>
-            <div class="gc-preview-note" id="gc-preview-note">Drag the buttons to reposition them</div>
-          </div>
-
-          <div class="gc-actions">
-            <button id="reset-hud-btn" class="btn btn-ghost btn-small" type="button">↺ Reset Layout</button>
-            <button id="save-hud-btn" class="btn btn-primary btn-small" type="button">✓ Save</button>
-          </div>
-
-          <p id="settings-status" class="settings-status" aria-live="polite"></p>
-        </div>
-
-        <!-- CONTROL OPTIONS -->
-        <div class="gc-panel hidden" id="gc-panel-options" role="tabpanel" aria-labelledby="gc-tab-options" data-gc-panel="options">
-
-          <label class="setting-row gc-row">
-            <input id="hud-edit-toggle" type="checkbox" checked />
-            <span class="gc-row-text">
-              <b>Enable HUD Edit</b>
-              <small>Drag the buttons in the preview to move them</small>
-            </span>
-          </label>
-
-          <label class="setting-row gc-row" style="margin-top: 14px;">
-            <input id="gc-labels-toggle" type="checkbox" checked />
-            <span class="gc-row-text">
-              <b>Show button labels</b>
-              <small>Show the text under each touch button</small>
-            </span>
-          </label>
-        </div>
-
-        <!-- SENSITIVITY -->
-        <div class="gc-panel hidden" id="gc-panel-sens" role="tabpanel" aria-labelledby="gc-tab-sens" data-gc-panel="sens">
-
-          <div class="gc-row-text">
-            <b>Touch sensitivity</b>
-            <small>How fast the camera turns when you drag on screen</small>
-          </div>
-
-          <div class="gc-sens-row">
-            <span class="dim">Low</span>
-            <input id="touch-sensitivity" type="range" min="1" max="15" step="1" value="6" aria-label="Touch sensitivity" />
-            <span class="dim">High</span>
-            <span id="sensitivity-value" class="gc-sens-val">6</span>
-          </div>
-        </div>
-
-        <div class="gc-done-row">
-          <button id="settings-done-btn" class="btn btn-ghost btn-small" type="button">Done</button>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- Pause -->
-  <section id="pause" class="screen modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card narrow">
-
-      <div class="menu-kicker">
-        <span class="kicker-line"></span>
-        Hold your breath
-        <span class="kicker-line"></span>
-      </div>
-
-      <h2>Paused</h2>
-      <p class="modal-copy">She waits for you to move again.</p>
-
-      <div class="pause-stats">
-        <div><span>Time</span><b id="pause-time">00:00</b></div>
-        <div><span>Keys</span><b id="pause-keys">0 / 3</b></div>
-        <div><span>Mode</span><b id="pause-diff">Normal</b></div>
-      </div>
-
-      <div class="volume-row">
-        <label class="vol-label" for="pause-music-vol">Music</label>
-        <input id="pause-music-vol" class="vol-slider" type="range" min="0" max="100" step="1" value="60" aria-label="Music volume" />
-        <span id="pause-music-vol-val" class="vol-val">60%</span>
-      </div>
-
-      <div class="modal-actions column">
-        <button id="resume-btn" class="btn btn-primary btn-small">Resume</button>
-        <button id="pause-settings-btn" class="btn btn-ghost btn-small">Settings</button>
-        <button id="restart-btn" class="btn btn-ghost btn-small">Start over</button>
-        <button id="quit-btn" class="btn btn-ghost btn-small">Main menu</button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- Death screen -->
-  <section id="death" class="screen modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card narrow result-card death-card">
-
-      <div class="result-kicker">The night is hungry</div>
-      <h2>She found you</h2>
-      <p class="modal-copy" id="death-copy">The house keeps what it catches.</p>
-      <div class="result-stats" id="death-stats"></div>
-
-      <div class="modal-actions column">
-        <button id="retry-btn" class="btn btn-primary btn-small">Try again</button>
-        <button id="death-menu-btn" class="btn btn-ghost btn-small">Main menu</button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- Win screen -->
-  <section id="win" class="screen modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card narrow result-card win-card">
-
-      <div class="result-kicker">Dawn is still far away</div>
-      <h2>You escaped</h2>
-      <p class="modal-copy" id="win-copy">The cold air tastes like freedom. Behind you, something strikes the door.</p>
-      <div class="result-stats" id="win-stats"></div>
-
-      <div class="modal-actions column">
-        <button id="next-btn" class="btn btn-primary btn-small hidden">Next level</button>
-        <button id="again-btn" class="btn btn-ghost btn-small">Play again</button>
-        <button id="win-menu-btn" class="btn btn-ghost btn-small">Main menu</button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- Jumpscare -->
-  <div id="jumpscare" class="hidden" aria-hidden="true">
-    <div class="js-face"></div>
-    <div class="js-bat"></div>
-  </div>
-
-  <!-- Intro caption -->
-  <div id="intro-caption" class="intro-caption hidden">
-    <span class="intro-time">3:17 AM</span>
-    <p>The front door is locked. Three padlocks. Three keys.</p>
-    <p>Find them before she finds you.</p>
-  </div>
-
-  <div id="pause-hint" class="pause-hint hidden">Click to look around</div>
-  <div id="fade" class="fx"></div>
-  <div id="flash" class="fx"></div>
-
-</div>
-
-<script id="gc-controls-script">
-(function(){
-  'use strict';
-
-  const settings = document.getElementById('settings');
-  if(!settings) return;
-
-  /* ---------- Tabs: HUD Edit / Control Options / Sensitivity ---------- */
-  const tabs = Array.prototype.slice.call(settings.querySelectorAll('.gc-tab'));
-  const panels = Array.prototype.slice.call(settings.querySelectorAll('.gc-panel'));
-
-  function showTab(name){
-    tabs.forEach(function(t){
-      const on = t.dataset.gcTab === name;
-      t.classList.toggle('active', on);
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    panels.forEach(function(p){
-      p.classList.toggle('hidden', p.dataset.gcPanel !== name);
-    });
-  }
-
-  tabs.forEach(function(t){
-    t.addEventListener('click', function(){ showTab(t.dataset.gcTab); });
-  });
-
-  /* ---------- HUD Edit: draggable preview ---------- */
-  const STORE_KEY = 'granny.gc.hudLayout.v1';
-  const preview = document.getElementById('gc-preview');
-  const note = document.getElementById('gc-preview-note');
-  const editToggle = document.getElementById('hud-edit-toggle');
-  const statusEl = document.getElementById('settings-status');
-  const items = preview ? Array.prototype.slice.call(preview.querySelectorAll('.gc-preview-item')) : [];
-
-  const defaults = {};
-  const layout = {};
-  items.forEach(function(el){
-    const p = { x: parseFloat(el.style.left) || 50, y: parseFloat(el.style.top) || 50 };
-    defaults[el.dataset.hud] = p;
-    layout[el.dataset.hud] = { x: p.x, y: p.y };
-  });
-
-  function cl(v){ return Math.max(0, Math.min(100, v)); }
-
-  function place(el, pos){
-    el.style.left = pos.x + '%';
-    el.style.top = pos.y + '%';
-  }
-
-  function paint(){
-    items.forEach(function(el){ place(el, layout[el.dataset.hud]); });
-    const locked = !!(editToggle && !editToggle.checked);
-    if(preview) preview.classList.toggle('locked', locked);
-    if(note) note.textContent = locked
-      ? 'Turn on "Enable HUD Edit" to move the buttons'
-      : 'Drag the buttons to reposition them';
-  }
-
-  function copyLayout(){
-    const out = {};
-    Object.keys(layout).forEach(function(k){ out[k] = { x: layout[k].x, y: layout[k].y }; });
-    return out;
-  }
-
-  // Send the layout to the game. src/main.js can listen for this event.
-  function emit(){
-    window.dispatchEvent(new CustomEvent('granny:hud-layout', { detail: copyLayout() }));
-  }
-
-  try{
-    const raw = localStorage.getItem(STORE_KEY);
-    if(raw){
-      const saved = JSON.parse(raw);
-      Object.keys(layout).forEach(function(k){
-        const p = saved && saved[k];
-        if(p && typeof p.x === 'number' && typeof p.y === 'number'){
-          layout[k] = { x: cl(p.x), y: cl(p.y) };
-        }
-      });
-    }
-  }catch(e){}
-
-  items.forEach(function(el){
-    el.addEventListener('pointerdown', function(e){
-      if(el.closest('.locked')) return;
-      e.preventDefault();
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('dragging');
-
-      function move(ev){
-        if(ev.pointerId !== e.pointerId || !preview) return;
-        const r = preview.getBoundingClientRect();
-        layout[el.dataset.hud] = {
-          x: cl((ev.clientX - r.left) / r.width * 100),
-          y: cl((ev.clientY - r.top) / r.height * 100)
-        };
-        place(el, layout[el.dataset.hud]);
-      }
-      function end(ev){
-        if(ev.pointerId !== e.pointerId) return;
-        el.classList.remove('dragging');
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', end);
-        el.removeEventListener('pointercancel', end);
-      }
-
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
-    });
-  });
-
-  const saveBtn = document.getElementById('save-hud-btn');
-  if(saveBtn) saveBtn.addEventListener('click', function(){
-    try{ localStorage.setItem(STORE_KEY, JSON.stringify(layout)); }catch(e){}
-    emit();
-    if(statusEl) statusEl.textContent = 'Layout saved.';
-  });
-
-  const resetBtn = document.getElementById('reset-hud-btn');
-  if(resetBtn) resetBtn.addEventListener('click', function(){
-    items.forEach(function(el){
-      layout[el.dataset.hud] = { x: defaults[el.dataset.hud].x, y: defaults[el.dataset.hud].y };
-    });
-    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
-    paint();
-    emit();
-    if(statusEl) statusEl.textContent = 'Layout reset to the default positions.';
-  });
-
-  if(editToggle) editToggle.addEventListener('change', paint);
-
-  /* ---------- Show / hide button labels ---------- */
-  const labelsToggle = document.getElementById('gc-labels-toggle');
-  const mc = document.getElementById('mobile-controls');
-  if(labelsToggle && mc){
-    labelsToggle.addEventListener('change', function(){
-      mc.classList.toggle('no-labels', !labelsToggle.checked);
-    });
-  }
-
-  paint();
-})();
-</script>
-
-<script type="module" src="./src/main.js"></script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
