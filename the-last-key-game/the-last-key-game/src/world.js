@@ -53,7 +53,7 @@ export class World {
 
   async load(onProgress) {
     const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/house.glb`, (e) => {
+    const gltf = await loader.loadAsync(import.meta.env.BASE_URL + 'models/house.glb', (e) => {
       if (onProgress) onProgress(e.total ? Math.min(1, e.loaded / e.total) : Math.min(0.95, e.loaded / 66142140));
     });
     const model = gltf.scene;
@@ -177,10 +177,22 @@ export class World {
   // Returns the distance to the nearest obstacle (capped at `radius`), so a caller can tell how close the body is.
   // When a move direction is given, obstacles behind the body are ignored: they do not block that move
   // and they must never trap the player (for example a stair riser right behind the feet).
-  bodyClearance(x, z, footY, radius, moveX = 0, moveZ = 0) {
+  // Push a point (the camera) out of any surface closer than `margin`, so it can never see into a wall.
+  keepOutside(p, margin = 0.2) {
+    const tree = this.collision.geometry.boundsTree;
+    for (let i = 0; i < 3; i++) {
+      const hit = tree.closestPointToPoint(p, CLOSEST, 0, margin);
+      if (!hit || hit.distance >= margin || hit.distance < 1e-5) return;
+      TMP_DIR.copy(p).sub(hit.point).divideScalar(hit.distance);
+      p.addScaledVector(TMP_DIR, margin - hit.distance);
+    }
+  }
+
+  bodyClearance(x, z, footY, radius, moveX = 0, moveZ = 0, headY = 0) {
     if (this.isBlocked(x, z, radius * 0.65, footY)) return 0;
     const dirs = World.COLLISION_DIRS;
-    const heights = [footY + 0.34, footY + 0.92, footY + 1.42];
+    const heights = [footY + 0.34, footY + 0.63, footY + 0.92, footY + 1.17, footY + 1.42];
+    if (headY) heights.push(footY + headY); // standing: the head must not enter shelves or beams
     const useDir = moveX !== 0 || moveZ !== 0;
     let clear = radius;
     for (let h = 0; h < heights.length; h++) {
@@ -432,6 +444,7 @@ export class World {
 
 World.COLLISION_DIRS = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return { x: Math.cos(a), z: Math.sin(a) }; });
 const TMP_OUT = new THREE.Vector3();
+const CLOSEST = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 };
 
 // ------------------------------- Navigation ---------------------------------
 class MinHeap {
@@ -661,23 +674,50 @@ export class NavGrid {
 
   // Path between two points on one or two floors. `from` and `to` carry the foot height in .y.
   // The result follows: ground floor path -> staircase -> upper floor path (or the reverse).
+  // Index of the stair point a foot position is standing at, or -1 when it is not on the stairs.
+  stairIndex(p, y) {
+    const chain = this.stairs || [];
+    if (!chain.length || y < FLOOR_Y + 0.12 || y > UPPER_Y - 0.12) return -1;
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < chain.length; i++) {
+      const h = Math.hypot(chain[i].x - p.x, chain[i].z - p.z), v = Math.abs(chain[i].y - y);
+      if (h > 1.8 || v > 0.7) continue;
+      if (h + v * 2 < bestD) { bestD = h + v * 2; best = i; }
+    }
+    return best;
+  }
+
   findPath(from, to) {
     if (!to) return [];
     const fy = from.y ?? FLOOR_Y, ty = to.y ?? FLOOR_Y;
     const fl = this.layerOf(fy), tl = this.layerOf(ty);
     const chain = this.stairs || [];
     if (!chain.length) { const p = this._astarLayer(from, to, 0); return p; }
-    const mid = (fy > FLOOR_Y + 0.75 && fy < UPPER_Y - 0.75);
     const pv = (p) => new THREE.Vector3(p.x, p.y, p.z);
-    if (mid) {
-      // Start in the middle of the stairs: walk to the nearest stair point, then keep going
-      // on the same flight toward the floor of the target.
-      let ci = 0, best = Infinity;
-      for (let i = 0; i < chain.length; i++) { const d = Math.hypot(chain[i].x - from.x, chain[i].y - fy, chain[i].z - from.z); if (d < best) { best = d; ci = i; } }
-      const seq = tl === 0 ? chain.slice(0, ci + 1).reverse() : chain.slice(ci);
-      const end = seq[seq.length - 1];
-      const rest = this._astarLayer(end, to, tl);
-      return seq.slice(1).map(pv).concat(rest);
+    let a = this.stairIndex(from, fy); const b = this.stairIndex(to, ty);
+    // Already on the flat ends of the stair route while changing floor: carry on from here.
+    // Without this, every re-path sends her back to the start of the route and she never climbs.
+    if (a < 0 && (b >= 0 || fl !== tl)) {
+      let bestH = 0.45;
+      for (let i = 0; i < chain.length; i++) {
+        const h = Math.hypot(chain[i].x - from.x, chain[i].z - from.z);
+        if (h < bestH && Math.abs(chain[i].y - fy) < 0.15) { bestH = h; a = i; }
+      }
+    }
+    // Stair points after index i up to and including index j, in walking order.
+    const run = (i, j) => (j >= i ? chain.slice(i + 1, j + 1) : chain.slice(j, i).reverse()).map(pv);
+    const last = chain.length - 1;
+    const goal = new THREE.Vector3(to.x, ty, to.z);
+    if (a >= 0 && b >= 0) return run(a, b).concat(goal);
+    if (b >= 0) {
+      // The target is on the stairs: walk to one end of the flight, then up or down to it.
+      const end = fl === 0 ? 0 : last;
+      return this._astarLayer(from, chain[end], fl).concat(run(end, b), goal);
+    }
+    if (a >= 0) {
+      // Starting on the stairs: finish the flight toward the target's floor first.
+      const end = tl === 0 ? 0 : last;
+      return run(a, end).concat(this._astarLayer(chain[end], to, tl));
     }
     if (fl === tl) return this._astarLayer(from, to, fl);
     if (fl === 0) {
