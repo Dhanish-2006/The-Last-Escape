@@ -2,8 +2,8 @@
 const AUDIO_BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
 const MUSIC_URL = AUDIO_BASE + 'audio/bgm.mp3';
 const CATCH_URL = AUDIO_BASE + 'audio/catch.mp3';
-const MUSIC_VOL_KEY = 'granny.music.volume';
-const MUSIC_VOL_DEFAULT = 0.6;
+const MUSIC_VOL_KEY = 'granny.music.volume.v2';
+const MUSIC_VOL_DEFAULT = 1;
 
 export class AudioEngine {
   constructor() {
